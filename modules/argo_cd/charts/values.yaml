@@ -1,0 +1,19 @@
+# Реальні значення передає Terraform (modules/argo_cd/argo_cd.tf)
+
+# Git-репозиторії, до яких підключається Argo CD.
+# username і password потрібні лише для приватних репозиторіїв.
+repositories: []
+# - name: gitops
+#   url: https://github.com/user/repo.git
+#   username: user
+#   password: token
+
+# Застосунки, які Argo CD синхронізує з Git
+applications: []
+# - name: django-app
+#   namespace: django-app
+#   repoURL: https://github.com/user/repo.git
+#   targetRevision: main
+#   path: charts/django-app
+#   parameters:
+#     image.repository: <ACCOUNT_ID>.dkr.ecr.eu-north-1.amazonaws.com/lesson-10-django

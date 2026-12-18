@@ -1,0 +1,10 @@
+# Скопіюйте у terraform.tfvars (файл у .gitignore) і вкажіть свій токен
+github_token = "github_pat_..."
+
+# ---------- База даних (необов'язково, див. README.md) ----------
+# rds_use_aurora     = false        # true — Aurora-кластер
+# rds_engine         = "postgres"   # або "mysql"
+# rds_engine_version = "18.6"
+# rds_instance_class = "db.t4g.micro"
+# rds_multi_az       = false
+# rds_parameters     = { max_connections = "150" }

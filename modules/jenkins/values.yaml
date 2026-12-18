@@ -1,0 +1,108 @@
+# Шаблон Terraform (templatefile): $${...} підставляє Terraform, $$${...} — Jenkins (JCasC)
+controller:
+  admin:
+    createSecret: false
+    existingSecret: ${admin_secret}
+
+  # Доступ через kubectl port-forward: Jenkins зберігає токен GitHub і не має TLS
+  serviceType: ClusterIP
+  jenkinsUrl: http://localhost:8080/
+
+  # Збірки виконують лише агенти в Kubernetes
+  numExecutors: 0
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+
+  # Додаємо до стандартних плагінів чарта (kubernetes, workflow-aggregator, git, configuration-as-code)
+  additionalPlugins:
+    - job-dsl
+    - pipeline-graph-view
+
+  # Плагіни оновлюються лише під час першого встановлення, а не після кожного рестарту
+  initializeOnce: true
+
+  additionalExistingSecrets:
+    - name: ${github_secret}
+      keyName: username
+    - name: ${github_secret}
+      keyName: token
+
+  JCasC:
+    configScripts:
+      # Змінні, доступні в Jenkinsfile
+      environment: |
+        jenkins:
+          globalNodeProperties:
+            - envVars:
+                env:
+                  - key: AWS_REGION
+                    value: "${region}"
+                  - key: ECR_REPOSITORY
+                    value: "${ecr_repository_url}"
+                  - key: APP_REPO_URL
+                    value: "${app_repo_url}"
+                  - key: APP_REPO_BRANCH
+                    value: "${app_repo_branch}"
+                  - key: GITOPS_REPO_URL
+                    value: "${gitops_repo_url}"
+                  - key: GITOPS_BRANCH
+                    value: "${gitops_branch}"
+
+      credentials: |
+        credentials:
+          system:
+            domainCredentials:
+              - credentials:
+                  - usernamePassword:
+                      scope: GLOBAL
+                      id: github
+                      description: GitHub token for the GitOps repository
+                      username: "$${${github_secret}-username}"
+                      password: "$${${github_secret}-token}"
+
+      # Job створюється автоматично і кожні 2 хвилини перевіряє репозиторій застосунку
+      jobs: |
+        jobs:
+          - script: >
+              pipelineJob('django-app') {
+                description('Build Django image, push to ECR, update Helm chart tag')
+                properties {
+                  pipelineTriggers {
+                    triggers {
+                      pollSCM { scmpoll_spec('H/2 * * * *') }
+                    }
+                  }
+                }
+                definition {
+                  cpsScm {
+                    lightweight(true)
+                    scriptPath('Jenkinsfile')
+                    scm {
+                      git {
+                        remote {
+                          url('${gitops_repo_url}')
+                          credentials('github')
+                        }
+                        branch('*/${gitops_branch}')
+                      }
+                    }
+                  }
+                }
+              }
+
+persistence:
+  enabled: true
+  size: 8Gi
+
+# ServiceAccount агентів з IAM-роллю для push в ECR
+serviceAccountAgent:
+  create: true
+  name: ${agent_service_account}
+  annotations:
+    eks.amazonaws.com/role-arn: ${agent_role_arn}

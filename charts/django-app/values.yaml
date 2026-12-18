@@ -1,0 +1,49 @@
+# Образ Django в ECR
+image:
+  # URL репозиторію передає Terraform через параметри Argo CD Application
+  repository: ""
+  # Тег оновлює Jenkins після кожної збірки (див. Jenkinsfile)
+  tag: "none"
+  pullPolicy: IfNotPresent
+
+service:
+  type: LoadBalancer
+  port: 80
+  targetPort: 8000
+
+# Змінні середовища з теми 4, потрапляють у ConfigMap
+config:
+  DJANGO_DEBUG: "0"
+  DJANGO_ALLOWED_HOSTS: "*"
+  POSTGRES_DB: django_db
+  POSTGRES_USER: django
+  POSTGRES_HOST: django-db
+  POSTGRES_PORT: "5432"
+
+# Secret з DJANGO_SECRET_KEY і POSTGRES_PASSWORD. Його створює Terraform (modules/argo_cd),
+# щоб паролів не було в Git
+existingSecret: django-app-secret
+
+# Від requests.cpu рахується відсоток навантаження для HPA
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    cpu: 500m
+    memory: 384Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# Кількість подів, якщо autoscaling вимкнено
+replicaCount: 2
+
+# Навчальний PostgreSQL у кластері (дані не зберігаються після видалення пода).
+# Для зовнішньої бази: enabled: false, config.POSTGRES_HOST і POSTGRES_PASSWORD у Secret.
+postgres:
+  enabled: true
+  image: postgres:17-alpine

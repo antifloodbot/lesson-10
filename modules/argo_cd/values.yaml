@@ -1,0 +1,21 @@
+# Конфігурація чарта argo/argo-cd
+configs:
+  params:
+    # Доступ через kubectl port-forward, тому TLS на самому сервері не потрібен
+    server.insecure: true
+  cm:
+    # Як часто перевіряти Git (за замовчуванням 120s + до 60s випадкової затримки)
+    timeout.reconciliation: 60s
+    timeout.reconciliation.jitter: 0s
+
+server:
+  service:
+    type: ClusterIP
+
+# Компоненти, які в цьому проєкті не використовуються
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 0
